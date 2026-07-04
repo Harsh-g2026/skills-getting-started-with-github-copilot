@@ -121,3 +121,25 @@ def signup_for_activity(activity_name: str, email: str):
     # Append the normalized email to participants
     activity.setdefault("participants", []).append(normalized_email)
     return {"message": f"Signed up {normalized_email} for {activity_name}"}
+
+
+@app.delete("/activities/{activity_name}/participants/{email}")
+def remove_participant(activity_name: str, email: str):
+    """Remove a participant from an activity"""
+    if activity_name not in activities:
+        raise HTTPException(status_code=404, detail="Activity not found")
+
+    if not email or not isinstance(email, str):
+        raise HTTPException(status_code=400, detail="A valid email must be provided")
+
+    normalized_email = email.strip().lower()
+    activity = activities[activity_name]
+    participants = activity.get("participants", [])
+
+    if normalized_email not in [p.strip().lower() for p in participants]:
+        raise HTTPException(status_code=404, detail="Participant not found")
+
+    activity["participants"] = [
+        p for p in participants if p.strip().lower() != normalized_email
+    ]
+    return {"message": f"Removed {normalized_email} from {activity_name}"}
